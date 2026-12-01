@@ -4,7 +4,7 @@ import { EN_SERVIDOR } from '@core/utils/archivos.js';
 import { VACIO } from '@data/models/colecciones.js';
 
 describe('mapeador de la API', () => {
-  it('traduce las tablas al formato del frontend (id, estado, NULL -> "")', () => {
+  it('CP-FE-01 traduce las tablas al formato del frontend (id, estado, NULL -> "")', () => {
     const d = deServidor({
       ...Object.fromEntries(Object.keys(VACIO).filter((k) => k !== 'catalogos').map((k) => [k, []])),
       tipos_documento: [{ id_tipo_documento: 1, nombre: 'Cédula' }],
@@ -18,7 +18,7 @@ describe('mapeador de la API', () => {
     expect(c.telefono).toBe('');
   });
 
-  it('el adjunto llega sin contenido y, si no se cambia, no se vuelve a enviar', () => {
+  it('CP-FE-02 el adjunto llega sin contenido y, si no se cambia, no se vuelve a enviar', () => {
     const vacios = Object.fromEntries(Object.keys(VACIO).filter((k) => k !== 'catalogos').map((k) => [k, []]));
     const cat = { tipos_documento: [], estados_pedido: [], estados_compra: [], metodos_pago: [{ id_metodo_pago: 1, nombre: 'Efectivo' }] };
     const d = deServidor({ ...vacios, ...cat, abonos: [
@@ -36,7 +36,7 @@ describe('mapeador de la API', () => {
     expect(aServidor('abonos', { ...con, url_comprobante: '' }, cat, sid).ruta_comprobante).toBe('');
   });
 
-  it('el pedido en proceso lleva su abono inicial en la misma peticion', () => {
+  it('CP-FE-03 el pedido en proceso lleva su abono inicial en la misma peticion', () => {
     const cat = { tipos_documento: [], estados_compra: [], estados_pedido: [{ id_estado_pedido: 2, nombre: 'Pedido en proceso' }], metodos_pago: [{ id_metodo_pago: 1, nombre: 'Efectivo' }] };
     const sid = (_, id) => id;
     const pedido = { id_cliente: 3, estado: 'Pedido en proceso', productos: [], insumos: [], insumos_receta: [] };

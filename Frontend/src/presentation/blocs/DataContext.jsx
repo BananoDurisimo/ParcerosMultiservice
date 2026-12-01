@@ -10,7 +10,6 @@ import {
   PALETA_TIPO_INSUMO,
   COLOR_METODO_PAGO,
   UMBRAL_STOCK_BAJO,
-  ESTADOS_PEDIDO,
   COTIZACION,
   EN_PROCESO,
   FALTA_PAGO,
@@ -20,7 +19,6 @@ import {
   codigoCompra,
   codigoPedido,
   codigoAbono,
-  toISO,
   hoyISO,
 } from '@core/utils/formato.js';
 
@@ -139,7 +137,7 @@ export function DataProvider({ children }) {
       });
   }, [cargar, toast]);
 
-  const cuerpo = (col, row) => aServidor(col, row, rawRef.current.catalogos, sid);
+  const cuerpo = useCallback((col, row) => aServidor(col, row, rawRef.current.catalogos, sid), [sid]);
 
   /* Ids: se reservan aqui -y no dentro de la actualizacion de estado- para que
      quien crea un registro conozca su id de inmediato (p. ej. el pedido que
@@ -173,7 +171,7 @@ export function DataProvider({ children }) {
       ...(filaAbono ? { abonos: [filaAbono, ...d.abonos] } : {}),
     }));
     return fila;
-  }, [nuevoId, aplicar, sincronizar]);
+  }, [nuevoId, aplicar, sincronizar, cuerpo]);
 
   /* --------------------------------------------------------------
      Adjuntos (diseño y comprobante): se descargan al abrirlos y quedan en
@@ -197,7 +195,7 @@ export function DataProvider({ children }) {
     if ('imagen_diseno' in patch || 'url_comprobante' in patch) archivos.current.delete(`${col}:${id}`);
     if (!local) sincronizar(() => datosRepo.actualizarRegistro(col, sid(col, id), cuerpo(col, { ...previo, ...patch })));
     aplicar((d) => ({ ...d, [col]: d[col].map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
-  }, [aplicar, sincronizar, sid]);
+  }, [aplicar, sincronizar, sid, cuerpo]);
 
   const remove = useCallback((col, id) => {
     archivos.current.delete(`${col}:${id}`);

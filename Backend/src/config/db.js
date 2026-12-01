@@ -13,7 +13,22 @@ export const pool = new pg.Pool({
   connectionString: env.databaseUrl,
   ...(env.dbSsl ? { ssl: { rejectUnauthorized: true } } : {}),
 });
+/* Una conexion inactiva que se cae (reinicio de la base, corte de red) emite
+   'error' en el pool: sin este manejador el proceso entero se detiene. El pool
+   descarta esa conexion y abre otra en la siguiente consulta (fiabilidad). */
+pool.on('error', (e) => console.error('Conexión inactiva con PostgreSQL perdida:', e.message));
+
 export const query = (text, params) => pool.query(text, params);
+
+/** La base responde (comprobacion de disponibilidad para /api/health/bd). */
+export async function baseDisponible() {
+  try {
+    await pool.query('SELECT 1');
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Ejecuta `fn(client)` dentro de una transaccion en la que `app.user_id` es

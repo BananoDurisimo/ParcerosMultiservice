@@ -1,7 +1,7 @@
 import { HttpError } from '../errors/HttpError.js';
 import { validarClave } from './auth.validator.js';
 
-/** Al crear un usuario la contraseña es obligatoria y de al menos 6 caracteres. */
+/** Al crear un usuario la contraseña es obligatoria y cumple la politica (auth.validator.js). */
 export const validarCreacion = (coleccion, body) => {
   if (coleccion === 'usuarios') validarClave(body.contrasena, 'contrasena');
 };

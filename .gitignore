@@ -11,3 +11,6 @@ Backend/.env
 Frontend/.env
 __pycache__/
 .cloud
+
+# Informes de cobertura de las pruebas
+coverage/

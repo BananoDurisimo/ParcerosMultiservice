@@ -1,0 +1,43 @@
+name: Verificación (CI)
+
+# Puerta de calidad: lint, pruebas y compilación de Backend/ y Frontend/
+# (procedimiento PR-01 de docs/pruebas/04-especificacion-procedimientos.md).
+#
+# Queda en disparo manual por la misma razón que deploy.yml: la cuenta tiene
+# Actions bloqueado por facturación y cada run automático fallaría sin ejecutar
+# nada. Mientras tanto la verificación es local: `node scripts/verificar.mjs`
+# (obligatoria antes de abrir un PR, ver CONTRIBUTING.md).
+#
+# Cuando Actions vuelva a estar disponible, activar el disparador:
+on:
+  # pull_request:
+  #   branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: |
+            Backend/package-lock.json
+            Frontend/package-lock.json
+
+      - name: Instalar dependencias del backend
+        run: npm ci
+        working-directory: Backend
+
+      - name: Instalar dependencias del frontend
+        run: npm ci
+        working-directory: Frontend
+
+      - name: Puerta de calidad
+        run: node scripts/verificar.mjs

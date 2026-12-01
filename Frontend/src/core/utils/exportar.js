@@ -100,6 +100,8 @@ export function zip(archivos) {
   return [...partes, ...central, fin];
 }
 
+/* Los caracteres de control no son validos en XML: se quitan a proposito. */
+// eslint-disable-next-line no-control-regex
 const esc = (s) => String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** 0 -> A, 25 -> Z, 26 -> AA… */
 export const letra = (i) => (i >= 26 ? letra(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + (i % 26));

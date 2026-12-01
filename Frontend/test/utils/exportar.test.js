@@ -18,7 +18,7 @@ describe('libroXlsx', () => {
     grupos: [],
   };
 
-  it('abre en el detalle, con filtros de columna, totales y la hoja de resumen', () => {
+  it('CP-FE-10 abre en el detalle, con filtros de columna, totales y la hoja de resumen', () => {
     const xml = texto(libroXlsx(doc));
     expect(xml.indexOf('<sheet name="Detalle"')).toBeLessThan(xml.indexOf('<sheet name="Resumen"'));
     expect(xml).toContain('<autoFilter ref="A5:B7"/>');

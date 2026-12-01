@@ -13,7 +13,7 @@ process.env.DOTENV_CONFIG_PATH = 'no-existe.env';
 delete process.env.FRONTEND_URL;
 const { default: app } = await import('../src/app.js');
 
-test('CORS sin FRONTEND_URL: permite localhost y rechaza un origen ajeno', async (t) => {
+test('CP-BE-03 CORS sin FRONTEND_URL: permite localhost y rechaza un origen ajeno', async (t) => {
   const server = app.listen();
   await new Promise((r) => server.once('listening', r));
   /* db.js abre el pool al importarse; sin cerrarlo el proceso no termina. */

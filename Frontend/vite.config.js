@@ -24,4 +24,16 @@ export default defineConfig(({ command }) => ({
       '@assets': ruta('./assets'),
     },
   },
+  /* Pruebas automaticas (plan de pruebas en docs/pruebas/). La cobertura se
+     mide sobre la logica sin React: reglas de negocio, mapeador y utilidades.
+     Las vistas se prueban con los procedimientos manuales del plan. Las reglas
+     de negocio (domain/) deben quedar cubiertas casi por completo. */
+  test: {
+    coverage: {
+      provider: 'v8',
+      include: ['src/domain/**', 'src/data/mappers/**', 'src/core/utils/**'],
+      reporter: ['text', 'html'],
+      thresholds: { 'src/domain/**': { lines: 95, functions: 95 } },
+    },
+  },
 }))

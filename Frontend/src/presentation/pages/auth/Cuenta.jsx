@@ -60,7 +60,7 @@ export default function Cuenta() {
     e.preventDefault();
     const n = {};
     if (!claves.actual) n.actual = 'Ingrese su contraseña actual.';
-    if (claves.nueva.length < 6) n.nueva = 'La nueva contraseña debe tener al menos 6 caracteres.';
+    if (claves.nueva.length < 8) n.nueva = 'La nueva contraseña debe tener al menos 8 caracteres.';
     else if (claves.nueva === claves.actual) n.nueva = 'La nueva contraseña debe ser diferente de la actual.';
     if (claves.nueva !== claves.repetir) n.repetir = 'Las contraseñas no coinciden.';
     setErrs(n);
@@ -157,7 +157,7 @@ export default function Cuenta() {
             </div>
             <div className="alert alert-info" style={{ marginTop: 16 }}>
               <Icon name="info" size={18} />
-              <div>Use al menos 6 caracteres, combinando letras y números.</div>
+              <div>Use al menos 8 caracteres, combinando letras y números.</div>
             </div>
             <div className="row" style={{ justifyContent: 'flex-end', marginTop: 16 }}>
               <button className="btn btn-primary" type="submit"><Icon name="lock" size={16} /> Actualizar contraseña</button>

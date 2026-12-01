@@ -142,7 +142,7 @@ function Restablecer({ token }) {
     e.preventDefault();
     const n = {};
     if (!form.nueva) n.nueva = 'Este campo no puede estar vacío.';
-    else if (form.nueva.length < 6) n.nueva = 'La contraseña debe tener al menos 6 caracteres.';
+    else if (form.nueva.length < 8) n.nueva = 'La contraseña debe tener al menos 8 caracteres.';
     if (!form.repetir) n.repetir = 'Este campo no puede estar vacío.';
     else if (form.nueva !== form.repetir) n.repetir = 'Las contraseñas no coinciden.';
     setErrs(n);
@@ -162,7 +162,7 @@ function Restablecer({ token }) {
     <div className="field">
       <label htmlFor={k}>{label} <span className="req">*</span></label>
       <input
-        id={k} className={`input ${errs[k] ? 'has-error' : ''}`} type="password" placeholder="Mínimo 6 caracteres"
+        id={k} className={`input ${errs[k] ? 'has-error' : ''}`} type="password" placeholder="Mínimo 8 caracteres"
         value={form[k]} onChange={(e) => { setForm({ ...form, [k]: e.target.value }); setErrs({ ...errs, [k]: undefined }); }}
       />
       {errs[k] && <span className="field-error"><Icon name="alert" size={12} /> {errs[k]}</span>}

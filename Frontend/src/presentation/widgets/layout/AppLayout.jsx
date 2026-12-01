@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import Sidebar from '@presentation/widgets/layout/Sidebar.jsx';
 import TopBar from '@presentation/widgets/layout/TopBar.jsx';
@@ -14,11 +14,10 @@ const TITULOS = {
   '/app': 'Dashboard',
   '/app/roles': 'Roles',
   '/app/usuarios': 'Usuarios',
-  '/app/movimientos': 'Movimientos',
   '/app/categorias-insumo': 'Categorías de insumo',
   '/app/insumos': 'Insumos',
   '/app/proveedores': 'Proveedores',
-  '/app/compras': 'Compras',
+  '/app/compras': 'Órdenes de pedido',
   '/app/categorias-producto': 'Categorías de producto',
   '/app/productos': 'Productos',
   '/app/clientes': 'Clientes',
@@ -92,7 +91,7 @@ export default function AppLayout() {
         <div className={`main ${collapsed ? 'is-wide' : ''}`}>
           <TopBar titulo={TITULOS[loc.pathname] || 'Parceros Multiservice'} onOpenMenu={() => setDrawer(true)} />
           <main className="content" key={loc.pathname}>
-            {permitido ? <Outlet /> : <SinAcceso />}
+            {permitido ? <Suspense fallback={<span className="carga-spinner" role="status" aria-label="Cargando" />}><Outlet /></Suspense> : <SinAcceso />}
           </main>
         </div>
       </div>

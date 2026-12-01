@@ -51,7 +51,7 @@ por defecto del repositorio, así que los Pull Request apuntan a ella.
 | Parte | Dónde vive | Cómo se publica desde `develop` |
 |---|---|---|
 | Frontend | GitHub Pages (rama `gh-pages`) | Hook `Frontend/scripts/hooks/pre-push` en cada push a `develop` |
-| API | Render, servicio `parceros-multiservice-api` | Auto-deploy de Render al llegar un commit a `develop` (carpeta `Backend/`, campo *Root Directory* del servicio); `npm start` aplica las migraciones pendientes |
+| API | Render, servicio `parceros-multiservice-api` | Auto-deploy de Render al llegar un commit a `develop` (carpeta `Backend/`, campo *Root Directory* del servicio); `npm start` aplica las migraciones pendientes. Requiere `JWT_SECRET` de al menos 32 caracteres en las variables del servicio |
 
 Flujo de trabajo: crear una rama desde `develop`, abrir el PR hacia `develop` y
 hacer merge. Si el merge se hace en GitHub (no desde el equipo), el hook no corre:
@@ -96,7 +96,9 @@ Los datos viven en PostgreSQL, no en el frontend. El único usuario inicial lo c
 
 | Correo | Contraseña | Rol |
 |---|---|---|
-| admin@parceros.ni | 123456 | Administrador |
+| admin@parceros.ni | Cambiar123! | Administrador |
+| mgutierrez@parceros.ni · jlopez@parceros.ni | Cambiar123! | Vendedor (migración 021) |
+| aruiz@parceros.ni | Cambiar123! | Producción (migración 021) |
 
 Cambie la contraseña en el primer ingreso (Mi cuenta → Seguridad). Los demás roles
 y usuarios se crean desde Configuración → Roles y Usuarios.
@@ -115,10 +117,9 @@ y usuarios se crean desde Configuración → Roles y Usuarios.
 | `/app` | Dashboard con KPIs y gráficos |
 | `/app/roles` | Roles y permisos |
 | `/app/usuarios` | Usuarios |
-| `/app/movimientos` | Movimientos (historial de cambios de todos los módulos) |
 | `/app/insumos` | Insumos y control de existencias |
 | `/app/proveedores` | Proveedores |
-| `/app/compras` | Compras de insumos a proveedores |
+| `/app/compras` | Órdenes de pedido de insumos a proveedores (con número de factura) |
 | `/app/categorias-producto` | Categorías de producto (tipo de prenda) |
 | `/app/productos` | Productos base (prenda + talla + tela) con precio de venta y receta de insumos |
 | `/app/clientes` | Clientes |
@@ -128,7 +129,7 @@ y usuarios se crean desde Configuración → Roles y Usuarios.
 
 **Mobile** — el layout es responsive; por debajo de 900px el sidebar se convierte en
 drawer y aparece la barra inferior con los 5 accesos definidos en la guía:
-Inicio, Compras, Abonos, Pedidos y Cuenta. Las tablas se transforman en listas.
+Inicio, Órdenes, Abonos, Pedidos y Cuenta. Las tablas se transforman en listas.
 
 ---
 
@@ -141,20 +142,17 @@ Inicio, Compras, Abonos, Pedidos y Cuenta. Las tablas se transforman en listas.
   (permisos) y las acciones que puede hacer en cada uno (privilegios: agregar, editar,
   ver detalle, cambiar estado, anular, eliminar, ver/descargar diseño o comprobante). Los
   botones de cada pantalla aparecen solo si el rol tiene el privilegio.
-- **Registro, consulta, edición, cambio de estado y eliminación** en todos los módulos
-  (menos el historial de movimientos, que es la auditoría). Eliminar pide confirmación y
-  se impide cuando otros registros dependen de la fila (un cliente con pedidos, un rol con
-  usuarios…): en esos casos se inactiva, y las compras además se pueden anular.
+- **Registro, consulta, edición, cambio de estado y eliminación** en todos los módulos.
+  Eliminar pide confirmación y se impide cuando otros registros dependen de la fila (un
+  cliente con pedidos, un rol con usuarios…): en esos casos se inactiva, y las órdenes de
+  pedido y los abonos además se pueden anular. Un registro anulado solo se consulta.
 - **Llaves foráneas con buscador** en todos los formularios (cliente, proveedor, insumo,
   rol, pedido) y validación de todos los campos al confirmar.
 - **Cotizaciones, pedidos y ventas** son el mismo registro: la cotización guarda insumos,
   descripción e imagen del diseño; el primer abono (50% o total) la pasa a pedido en
-  proceso; al terminarlo queda en «falta pago» o «completado» según el saldo; y la entrega
-  se registra en Ventas. Máximo dos abonos por pedido.
-- **Historial de movimientos** (Configuración → Movimientos): cada alta y cambio hecho en
-  el sistema queda registrado con el responsable, la fecha y hora y el detalle campo por
-  campo de `valor_anterior` frente a `valor_nuevo`, junto con los inicios de sesión, los
-  intentos fallidos y los cierres de sesión.
+  proceso; al terminarlo queda en «falta pago» o «completado» según el saldo. Abonar es
+  vender: desde su primer abono el registro aparece en Ventas, donde se cobra el saldo y se
+  registra la entrega.
 - **Estados editables desde el listado**: cada estado (y el rol del usuario o el método
   de pago del abono) se cambia directamente en la fila de la tabla o de la lista móvil,
   sin abrir el detalle ni el formulario. Componente `ui/EstadoCell.jsx`.
@@ -189,11 +187,12 @@ Inicio, Compras, Abonos, Pedidos y Cuenta. Las tablas se transforman en listas.
   En la cotización o el pedido se agregan productos (se cobra su precio) y el sistema
   calcula solo los insumos de la receta, que descuentan inventario sin cobrarse aparte;
   la personalización (estampados, colores…) se agrega como insumos con su precio.
-- **Exportar y reporte por módulo** (cotizaciones, pedidos, ventas, abonos, insumos y
-  compras; privilegio «Exportar»): «Exportar» descarga la tabla a PDF o Excel y «Reporte»
-  genera un PDF con indicadores, resumen agrupado y detalle. Ambos usan lo que muestra la
-  tabla (búsqueda y filtros aplicados) y se generan en el navegador, sin librerías
-  (`core/utils/exportar.js`).
+- **Reporte en Excel por módulo** (cotizaciones, pedidos, ventas, abonos, insumos y
+  órdenes de pedido; privilegio «Exportar»): «Exportar a Excel» descarga un libro con la
+  hoja «Detalle» (encabezado, filtros de columna y totales) y la hoja «Resumen»
+  (indicadores y agrupaciones). Usa lo que muestra la tabla (búsqueda y filtros aplicados)
+  y se genera en el navegador, sin librerías (`core/utils/exportar.js`). La cotización se
+  sigue descargando en PDF.
 - **Trazabilidad del pedido** en línea de tiempo con los cinco estados de la ficha.
 
 ---
@@ -232,13 +231,13 @@ Backend/
 Frontend/
 ├─ src/
 │  ├─ core/                 Recursos compartidos por toda la aplicación
-│  │  ├─ constants/         Catálogos (estados, colores), privilegios, movimientos,
+│  │  ├─ constants/         Catálogos (estados, colores), privilegios,
 │  │  │                     menú (nav.js), países y datos de contacto
 │  │  ├─ errors/            ErrorApi (error de la API con su campo)
 │  │  ├─ network/           cliente.js: HTTP contra la API con el token de la sesión
 │  │  ├─ themes/            globals.css: tokens de color claro / oscuro, tipografía y componentes
 │  │  ├─ utils/             Formato (dinero, fechas, códigos), archivos adjuntos,
-│  │  │                     exportación a PDF / Excel y PDF de la cotización
+│  │  │                     reporte en Excel y PDF de la cotización
 │  │  └─ widgets/           Componentes reutilizables: CrudPage, Icon, Logo, Splash,
 │  │                        ui/ (DataTable, Modal, Form, EstadoCell…) y charts/ (SVG)
 │  ├─ data/                 Capa de datos
@@ -249,7 +248,7 @@ Frontend/
 │  ├─ domain/               Reglas de negocio sin React
 │  │  ├─ entities/ · repositories/ · exceptions/
 │  │  └─ usecases/          Pedidos (consumo de inventario, líneas, totales), abonos
-│  │                        (monto), movimientos (cambios campo a campo) y periodos del dashboard
+│  │                        (monto) y periodos del dashboard
 │  ├─ presentation/         Capa de presentación
 │  │  ├─ blocs/             Estado global: AuthContext, DataContext, ThemeContext,
 │  │  │                     ToastContext, AppProviders y hooks
@@ -294,7 +293,52 @@ repositorios de `data/`, que usan `core/network/cliente.js`. `adaptador.js` trad
 tablas de la base de datos (`id_cliente`, `activo`, `id_estado_pedido`…) a las
 colecciones que usan las páginas (`id`, `estado`…), por eso las vistas no conocen el
 esquema SQL. El token de sesión se guarda en `sessionStorage` y se envía como
-`Authorization: Bearer`; si la API responde 401, la sesión se cierra.
+`Authorization: Bearer`; si la API responde 401, la sesión se cierra. Con
+«Recordarme» el token se guarda en `localStorage` y la sesión sigue al reabrir el
+navegador hasta que venza (8 horas).
+
+## Seguridad y reglas que valida el servidor
+
+La interfaz valida para guiar al usuario; quien decide es la API (y, donde importa
+la concurrencia, la base de datos). Están cubiertas por `Backend/tests/negocio.test.js`.
+
+**Acceso**
+
+- Lectura: `GET /api/datos` entrega a cada rol solo las colecciones de sus módulos;
+  sin Usuarios ni Roles, cada quien recibe solo su propio usuario y su rol.
+- Escritura: crear exige «Agregar»; modificar, «Editar»; eliminar, «Eliminar».
+  Quien solo tiene «Cambiar estado» o «Anular» cambia únicamente el estado, y quien
+  solo tiene «Editar» no lo cambia.
+- Las respuestas de escritura devuelven solo la llave del registro: nunca el hash
+  de la contraseña ni el adjunto.
+- Inicio de sesión: 8 intentos fallidos por correo e IP bloquean 15 minutos; la
+  recuperación de contraseña envía como máximo 3 correos en ese lapso.
+- `JWT_SECRET` es obligatorio y de al menos 32 caracteres: sin él la API no arranca.
+- Los adjuntos se validan en el servidor: imagen JPG, PNG o WEBP (o PDF en el
+  comprobante) de máximo 5 MB.
+
+**Negocio**
+
+- El pedido que nace en proceso se guarda con su abono inicial en la misma
+  transacción (`abono_inicial`): los dos o ninguno.
+- Abonos: el primero, al menos el 50% del total; ninguno pasa el saldo, tampoco si
+  llegan dos a la vez. El monto de un abono registrado no se edita.
+- El abono mueve la etapa del pedido dentro de su misma transacción: el primero
+  inicia la cotización (si hay existencias) y el que salda un pedido en «falta
+  pago» lo completa. Anular un abono de un pedido completado lo devuelve a «falta
+  pago»; no se anulan los de una venta entregada ni el único vigente de un pedido
+  en producción.
+- Estados del pedido: solo cotización → en proceso → falta pago / completado →
+  entregado; completar y entregar exigen saldo cero (migración 020).
+- Las líneas del pedido solo cambian en cotización o en proceso, y el total no
+  puede quedar por debajo de lo abonado.
+
+Las pruebas de reglas de negocio escriben datos: solo corren si `TEST_DATABASE_URL`
+apunta a una base **local** ya migrada y con la semilla.
+
+```bash
+TEST_DATABASE_URL=postgresql://postgres:CLAVE@localhost:5432/parceros_test npm test
+```
 
 ## Licencia
 

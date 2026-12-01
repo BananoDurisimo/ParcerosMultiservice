@@ -65,7 +65,7 @@ import {
 const VISTAS = [
   { id: 'cotizaciones', label: 'Cotizaciones', permiso: 'Cotizaciones', icono: 'clipboard', paso: 'Paso 1', ayuda: 'Aprobadas por el cliente, sin iniciar' },
   { id: 'pedidos', label: 'Pedidos', permiso: 'Pedidos', icono: 'package', paso: 'Paso 2', ayuda: 'En elaboración o con pago pendiente' },
-  { id: 'ventas', label: 'Ventas', permiso: 'Ventas', icono: 'coin', paso: 'Paso 3', ayuda: 'Terminados y pagados: entrega y soportes' },
+  { id: 'ventas', label: 'Ventas', permiso: 'Ventas', icono: 'coin', paso: 'Paso 3', ayuda: 'Con abono registrado: cobro, entrega y soportes' },
 ];
 
 const TIPOS_DISENO = ['image/jpeg', 'image/png', 'image/webp'];
@@ -81,7 +81,7 @@ const conSubtotal = (l) => {
 const listaFaltantes = (faltan) => faltan.map((f) => `${f.nombre} (se piden ${f.pide} y hay ${f.hay})`).join('; ');
 
 export default function Pedidos() {
-  const { db, opciones, create, update, remove, nuevoId, faltantes, expandirReceta } = useData();
+  const { db, opciones, create, update, remove, faltantes, expandirReceta, resolverArchivo } = useData();
   const { puede, puedeAccion } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
@@ -117,7 +117,8 @@ export default function Pedidos() {
   /* PDF de la cotizacion para entregar al cliente. */
   const bajarCotizacion = async (r) => {
     try {
-      await descargarCotizacion(r, db);
+      /* El mockup va dentro del PDF: se descarga antes si no esta en memoria. */
+      await descargarCotizacion({ ...r, imagen_diseno: await resolverArchivo('pedidos', r, 'imagen_diseno') }, db);
       toast.success(`Se descargó la cotización ${r.calc_codigo}.`, 'Cotización lista');
     } catch {
       toast.error('No fue posible generar el PDF de la cotización. Intente nuevamente.', 'Error de descarga');
@@ -294,7 +295,8 @@ export default function Pedidos() {
 
   const cotizaciones = db.pedidos.filter((p) => p.estado === COTIZACION).map((p) => ({ ...p, calc_vigente: p.calc_vencida ? 'Vencida' : 'Vigente' }));
   const pedidos = db.pedidos.filter((p) => [EN_PROCESO, FALTA_PAGO].includes(p.estado));
-  const ventas = db.pedidos.filter((p) => [COMPLETADO, ENTREGADO].includes(p.estado));
+  /* Cada abono es una venta: el registro aparece aqui desde su primer abono vigente. */
+  const ventas = db.pedidos.filter((p) => p.calc_vendido);
   const cuantos = { cotizaciones: cotizaciones.length, pedidos: pedidos.length, ventas: ventas.length };
 
   /* ---------- Exportar y reporte ---------- */
@@ -354,7 +356,7 @@ export default function Pedidos() {
     eliminacion,
     accionesExtra: (r) => (
       <>
-        {vista.id !== 'ventas' && puedeAbonar(r) && (
+        {puedeAbonar(r) && (
           <button className="icon-btn" style={{ color: 'var(--success)' }} onClick={() => irAAbonar(r)} title="Agregar abono">
             <Icon name="dollar" size={16} />
           </button>
@@ -540,10 +542,10 @@ export default function Pedidos() {
           return;
         }
         /* El pedido nace cuando el cliente aprueba y paga en la misma visita:
-           se registra ya en proceso y con su abono inicial. */
-        const id = nuevoId('pedidos');
+           se registra ya en proceso y con su abono inicial, en una sola
+           operacion (si el abono no se puede guardar, tampoco el pedido). */
+        const total = totalLineas(lineas.productos, lineas.insumos);
         create('pedidos', {
-          id,
           id_cliente: d.id_cliente,
           estado: EN_PROCESO,
           fecha_creacion: d.fecha_inicio,
@@ -553,11 +555,10 @@ export default function Pedidos() {
           imagen_diseno: d.imagen_diseno,
           ...lineas,
           historial_estados: [{ estado: COTIZACION, fecha: d.fecha_inicio }, { estado: EN_PROCESO, fecha: d.fecha_inicio }],
-        });
-        const total = totalLineas(lineas.productos, lineas.insumos);
-        create('abonos', {
-          id_pedido: id, monto: Math.min(total, redondear(Number(d.abono_monto))), fecha: d.fecha_inicio,
-          metodo_pago: d.abono_metodo, url_comprobante: d.abono_comprobante || '',
+          abono_inicial: {
+            monto: Math.min(total, redondear(Number(d.abono_monto))), fecha: d.fecha_inicio,
+            metodo_pago: d.abono_metodo, url_comprobante: d.abono_comprobante || '',
+          },
         });
         toast.success('El registro de pedido se guardó correctamente.');
       },
@@ -566,7 +567,7 @@ export default function Pedidos() {
     ventas: {
       ...comun,
       titulo: 'Ventas',
-      subtitulo: 'Pedidos terminados y pagados: registro de la entrega y soportes de pago y de diseño.',
+      subtitulo: 'Registros con al menos un abono: cobro del saldo, entrega y soportes de pago y de diseño.',
       filas: ventas,
       entidad: 'ventas',
       singular: 'venta',
@@ -575,7 +576,7 @@ export default function Pedidos() {
       conEliminar: false,
       searchKeys: ['calc_codigo', 'calc_cliente', 'calc_productos_txt', 'calc_fecha_venta', 'fecha_entrega', 'descripcion'],
       filtros: [
-        { key: 'estado', label: 'Estado', options: [{ value: COMPLETADO, label: 'Pendiente de entrega' }, { value: ENTREGADO, label: ENTREGADO }] },
+        { key: 'estado', label: 'Estado', options: [EN_PROCESO, FALTA_PAGO, { value: COMPLETADO, label: 'Pendiente de entrega' }, ENTREGADO] },
         { key: 'id_cliente', label: 'Cliente', options: clientesFiltro, buscable: true },
         { key: 'calc_fecha_venta', label: 'Fecha de venta', type: 'rango' },
         { key: 'fecha_entrega', label: 'Fecha de entrega', type: 'rango' },

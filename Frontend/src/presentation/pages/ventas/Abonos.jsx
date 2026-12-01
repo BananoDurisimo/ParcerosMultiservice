@@ -4,14 +4,14 @@ import CrudPage from '@core/widgets/CrudPage.jsx';
 import KpiCard from '@core/widgets/ui/KpiCard.jsx';
 import Icon from '@core/widgets/Icon.jsx';
 import ConfirmDialog from '@core/widgets/ui/ConfirmDialog.jsx';
-import { useDescargas, ComprobanteModal } from '@presentation/widgets/ventas/Archivos.jsx';
+import { useDescargas, ComprobanteModal, ImagenAdjunta } from '@presentation/widgets/ventas/Archivos.jsx';
 import MontoAbono from '@presentation/widgets/ventas/MontoAbono.jsx';
 import { errorMonto } from '@domain/usecases/abonos.js';
 import { useData } from '@presentation/blocs/DataContext.jsx';
 import { consumoPedido } from '@domain/usecases/pedidos.js';
 import { useAuth } from '@presentation/blocs/AuthContext.jsx';
 import { useToast } from '@presentation/blocs/ToastContext.jsx';
-import { esImagen, esPdf } from '@core/utils/archivos.js';
+import { esPdf } from '@core/utils/archivos.js';
 import { agrupar } from '@core/utils/exportar.js';
 import {
   METODOS_PAGO,
@@ -152,11 +152,12 @@ export default function Abonos() {
       const p = pedidoDe(r.id_pedido);
       return `El abono ${r.calc_codigo} por ${money(r.monto)} de ${r.calc_pedido} quedará anulado: se conserva como registro, pero deja de contar y el saldo del pedido aumentará en ese valor.${p?.estado === COMPLETADO ? ` El pedido volverá a «${FALTA_PAGO}» y se le avisará al cliente por correo.` : ''} No se puede deshacer.`;
     },
-    /* Un pedido completado vuelve a «falta pago»: ya no esta saldado. */
+    /* Un pedido completado vuelve a «falta pago»: ya no esta saldado. Lo
+       hace el servidor al anular el abono; aqui solo se adelanta en pantalla. */
     alAnular: (r) => {
       const p = pedidoDe(r.id_pedido);
       if (p?.estado === COMPLETADO) {
-        update('pedidos', p.id, { estado: FALTA_PAGO, historial_estados: [...(p.historial_estados || []), { estado: FALTA_PAGO, fecha: hoyISO() }] });
+        update('pedidos', p.id, { estado: FALTA_PAGO, historial_estados: [...(p.historial_estados || []), { estado: FALTA_PAGO, fecha: hoyISO() }] }, { local: true });
       }
     },
   };
@@ -179,6 +180,8 @@ export default function Abonos() {
       : p.estado === FALTA_PAGO && saldo <= 0 ? COMPLETADO
       : null;
 
+    /* El servidor mueve la etapa del pedido en la misma operacion que guarda
+       el abono; aqui solo se adelanta en pantalla (`{ local: true }`). */
     const registrar = () => {
       create('abonos', { ...d, id_pedido: p.id, monto: redondear(Number(d.monto)), url_comprobante: d.url_comprobante || '' });
       toast.success('El registro de abono se guardó correctamente.');
@@ -188,10 +191,10 @@ export default function Abonos() {
           'Pedido sin iniciar'
         );
       } else if (nuevo === EN_PROCESO) {
-        update('pedidos', p.id, { estado: EN_PROCESO, fecha_inicio: d.fecha, historial_estados: etapa(EN_PROCESO) });
+        update('pedidos', p.id, { estado: EN_PROCESO, fecha_inicio: d.fecha, historial_estados: etapa(EN_PROCESO) }, { local: true });
         toast.info(`${p.calc_codigo} pasó a «${EN_PROCESO}» y sus insumos se descontaron del inventario.`, 'Pedido iniciado');
       } else if (nuevo === COMPLETADO) {
-        update('pedidos', p.id, { estado: COMPLETADO, historial_estados: etapa(COMPLETADO) });
+        update('pedidos', p.id, { estado: COMPLETADO, historial_estados: etapa(COMPLETADO) }, { local: true });
         toast.info(`${p.calc_codigo} quedó pagado y pasó a «${COMPLETADO}».`, 'Pedido completado');
       }
     };
@@ -352,7 +355,7 @@ export default function Abonos() {
               <div className="dv stack" style={{ gap: 8 }}>
                 {!r.url_comprobante ? 'Sin comprobante adjunto' : (
                   <>
-                    {esImagen(r.url_comprobante) && <img className="file-preview" src={r.url_comprobante} alt="Comprobante del abono" />}
+                    <ImagenAdjunta coleccion="abonos" registro={r} campo="url_comprobante" className="file-preview" alt="Comprobante del abono" />
                     {esPdf(r.url_comprobante) && <span>Documento PDF</span>}
                     <BotonesComprobante r={r} />
                   </>

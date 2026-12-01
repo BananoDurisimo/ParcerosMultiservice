@@ -48,10 +48,11 @@ export const requireAuth = async (req, res, next) => {
 
 /** El usuario puede hacer alguna de `acciones` en alguno de `modulos`. */
 export const puede = (user, modulos, acciones) =>
-  modulos.some((m) => acciones.some((a) => user.acciones[m]?.includes(a)));
+  modulos.some((m) => tiene(user, [m]) && acciones.some((a) => user.acciones[m].includes(a)));
 
-/** El rol tiene asignado alguno de `modulos` (para leer sus datos). */
-export const tiene = (user, modulos) => modulos.some((m) => m in user.acciones);
+/** El rol tiene asignado alguno de `modulos` (para leer sus datos). Solo
+ *  cuentan las claves propias: un nombre heredado ("constructor") no es un modulo. */
+export const tiene = (user, modulos) => modulos.some((m) => Object.hasOwn(user.acciones, m));
 
 export const requiere = (modulos, acciones) => (req, res, next) =>
   puede(req.user, modulos, acciones) ? next() : res.status(403).json({ message: 'No tiene permisos para esta acción.' });

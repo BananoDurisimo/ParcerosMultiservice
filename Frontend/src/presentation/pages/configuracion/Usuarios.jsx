@@ -101,7 +101,7 @@ export default function Usuarios() {
 
         seccion(2, 'lock', 'Acceso al sistema'),
         { name: 'correo_empresarial', label: 'Correo empresarial', type: 'email', required: true, unique: true, hint: 'Es el correo con el que el usuario inicia sesión.' },
-        { name: 'contrasena', label: 'Contraseña', type: 'password', required: true, minLength: 6, placeholder: 'Mínimo 6 caracteres', ocultarEnDetalle: true, ocultarAlEditar: true },
+        { name: 'contrasena', label: 'Contraseña', type: 'password', required: true, minLength: 8, maxLength: 72, placeholder: 'Mínimo 8 caracteres', ocultarEnDetalle: true, ocultarAlEditar: true },
         { name: 'id_rol', label: 'Rol asignado', type: 'select', options: roles, required: true, hint: 'Define los módulos y las acciones que puede usar.' },
         { name: 'estado', label: 'Estado', type: 'switch' },
 

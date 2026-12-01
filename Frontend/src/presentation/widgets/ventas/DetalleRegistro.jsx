@@ -16,7 +16,6 @@ import { money, fecha } from '@core/utils/formato.js';
 export default function DetalleRegistro({ r, onVerDiseno, acciones }) {
   const { db, opciones, expandirReceta } = useData();
   const { descargarDiseno } = useDescargas();
-  const insumos = opciones('insumos');
   const productos = opciones('productos');
   const insumo = (id) => db.insumos.find((i) => String(i.id) === String(id));
   const unidad = (id) => insumo(id)?.calc_abreviatura || '';

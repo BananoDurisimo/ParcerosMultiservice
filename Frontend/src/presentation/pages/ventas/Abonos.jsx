@@ -114,7 +114,7 @@ export default function Abonos() {
   );
 
   /* Un abono solo tiene sentido si es dinero real sobre un pedido vigente. */
-  const validarExtra = (v, modo, actual) => {
+  const validarExtra = (v, modo) => {
     const p = pedidoDe(v.id_pedido);
     if (!p) return null;
     if (v.fecha && v.fecha < p.fecha_creacion) {

@@ -24,8 +24,9 @@ export default function Login() {
     const n = {};
     if (!correo.trim()) n.correo = 'Este campo no puede estar vacío.';
     else if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(correo)) n.correo = 'Ingrese un correo electrónico válido.';
+    /* Al ingresar solo se exige la clave: la politica de longitud (8+) aplica
+       al crearla o cambiarla, y las claves anteriores a ella siguen sirviendo. */
     if (!clave) n.clave = 'Este campo no puede estar vacío.';
-    else if (clave.length < 6) n.clave = 'La contraseña debe tener al menos 6 caracteres.';
     setErrs(n);
     if (Object.keys(n).length) { toast.error('Revise los campos marcados.', 'Validación de campos'); return; }
 

@@ -64,8 +64,14 @@ campo *Root Directory* del servicio).
 ## Pruebas
 
 ```bash
-npm test            # cors · health · plantillasCorreo · validators
+npm test                # cors · health · plantillasCorreo · validators · seguridad · unidades
+npm run lint            # análisis estático con ESLint
+npm run test:cobertura  # pruebas con informe de cobertura
 ```
+
+Cada prueba lleva el identificador de su caso (`CP-BE-xx`) del plan de pruebas
+IEEE 829 en [`docs/pruebas/`](../docs/pruebas/). Para verificar backend y frontend
+de una vez, desde la raíz: `node scripts/verificar.mjs`.
 
 > **`npm test` NO ejecuta `tests/negocio.test.js`.** Esa prueba escribe en la base
 > de datos, así que se omite salvo que `TEST_DATABASE_URL` apunte a una base local
@@ -89,11 +95,12 @@ anulaciones, corre esta prueba y confirma que **no** aparece como omitida.
 
 ## Rutas
 
-Todas, salvo `health` y `login`, requieren `Authorization: Bearer <token>`.
+Todas, salvo `health`, `health/bd` y las de `auth` previas a la sesión, requieren `Authorization: Bearer <token>`.
 
 | Método | Ruta | Uso |
 |---|---|---|
-| `GET` | `/api/health` | Estado del servicio |
+| `GET` | `/api/health` | Estado del proceso (no consulta la base) |
+| `GET` | `/api/health/bd` | Disponibilidad de PostgreSQL: `200` o `503` |
 | `POST` | `/api/auth/login` | `{ correo, contrasena }` → `{ token, user }` |
 | `GET` | `/api/auth/me` | Usuario de la sesión con sus acciones por módulo |
 | `PUT` | `/api/auth/clave` | `{ actual, nueva }`: cambio de la propia contraseña |
@@ -112,7 +119,9 @@ Colecciones: `clientes`, `proveedores`, `insumos`, `roles` (con `permisos` y
 - Cada escritura exige el privilegio del módulo en el servidor: crear necesita
   "Agregar", modificar "Editar", "Cambiar estado" o "Anular", y eliminar
   "Eliminar". Sin permiso sobre Usuarios, cada quien solo edita su perfil.
-- Las contraseñas se guardan con bcrypt y nunca salen de la base de datos.
+- Las contraseñas se guardan con bcrypt y nunca salen de la base de datos. Al
+  crearlas o cambiarlas deben tener al menos 8 caracteres y como máximo 72 bytes
+  (el límite de bcrypt); las anteriores a esta política siguen sirviendo para entrar.
 - Cada escritura corre en una transacción con el usuario de la petición
   (`app.user_id`), que es el responsable que registran los triggers.
 

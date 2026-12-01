@@ -340,6 +340,19 @@ apunta a una base **local** ya migrada y con la semilla.
 TEST_DATABASE_URL=postgresql://postgres:CLAVE@localhost:5432/parceros_test npm test
 ```
 
+## Calidad, pruebas y procesos
+
+El proyecto se evalúa contra **ISO/IEC 25010** (calidad del producto), documenta sus
+pruebas según **IEEE 829** y sigue un proceso alineado con **CMMI-DEV** nivel 2. Todo
+está en [`docs/`](docs/README.md); el flujo de trabajo, en [`CONTRIBUTING.md`](CONTRIBUTING.md),
+y los cambios por versión, en [`CHANGELOG.md`](CHANGELOG.md).
+
+Antes de abrir un Pull Request, desde la raíz:
+
+```bash
+node scripts/verificar.mjs   # ESLint + pruebas de Backend y Frontend + compilación
+```
+
 ## Licencia
 
 Software privativo: © 2026 Equipo de Desarrollo VP, todos los derechos reservados

@@ -80,7 +80,7 @@ test('reglas de negocio', { skip: !local && 'TEST_DATABASE_URL no apunta a una b
     return p && cat.estados_pedido.find((e) => e.id_estado_pedido === p.id_estado_pedido).orden;
   };
 
-  await t.test('compras: solo la compra recibida ingresa al inventario, y una sola vez', async () => {
+  await t.test('CP-BE-10 compras: solo la compra recibida ingresa al inventario, y una sola vez', async () => {
     assert.equal(await stock(), 0);
     const compra = (estadoNombre, detalles = [{ id_insumo: insumo, cantidad: 150, precio_unitario: 10 }]) =>
       ({ id_proveedor: proveedor, id_estado_compra: estadoCompra(estadoNombre), numero_factura: `F-${sufijo}`, fecha: hoy, detalles });
@@ -93,7 +93,7 @@ test('reglas de negocio', { skip: !local && 'TEST_DATABASE_URL no apunta a una b
     assert.equal((await api('DELETE', `/compras/${id}`)).status, 403, 'las compras no se eliminan');
   });
 
-  await t.test('cotizacion -> pedido -> venta: estados, abonos e inventario', async () => {
+  await t.test('CP-BE-11 cotizacion -> pedido -> venta: estados, abonos e inventario', async () => {
     const id = await crear('pedidos', pedidoBase(1));
     assert.equal(await stock(), 150, 'la cotizacion no consume inventario');
     const pasar = (orden, extra) => api('PUT', `/pedidos/${id}`, { id_estado_pedido: estado(orden), ...extra });
@@ -139,7 +139,7 @@ test('reglas de negocio', { skip: !local && 'TEST_DATABASE_URL no apunta a una b
     assert.equal((await datos()).pedidos.find((p) => p.id_pedido === id).productos[0].cantidad, 10);
   });
 
-  await t.test('pedido que nace en proceso: con su abono inicial o nada', async () => {
+  await t.test('CP-BE-12 pedido que nace en proceso: con su abono inicial o nada', async () => {
     const antes = (await datos()).pedidos.length;
     const conAbono = (monto, unidades) => ({ ...pedidoBase(2, unidades), abono_inicial: { id_metodo_pago: efectivo, monto, fecha: hoy } });
     assert.equal((await api('POST', '/pedidos', pedidoBase(2))).status, 400, 'sin abono inicial');
@@ -160,7 +160,7 @@ test('reglas de negocio', { skip: !local && 'TEST_DATABASE_URL no apunta a una b
     assert.equal((await api('DELETE', `/pedidos/${id}`)).status, 400, 'con abonos vigentes no se elimina');
   });
 
-  await t.test('adjuntos: validados y fuera del listado', async () => {
+  await t.test('CP-BE-13 adjuntos: validados y fuera del listado', async () => {
     const png = 'data:image/png;base64,' + 'iVBORw0KGgoAAAANSUhEUgAA'.repeat(8);
     assert.equal((await api('POST', '/pedidos', { ...pedidoBase(1), ruta_imagen_diseno: 'data:text/html;base64,PHNjcmlwdD4=' })).status, 400);
     assert.equal((await api('POST', '/pedidos', { ...pedidoBase(1), ruta_imagen_diseno: 'https://sitio.externo/imagen.png' })).status, 400);
@@ -176,7 +176,7 @@ test('reglas de negocio', { skip: !local && 'TEST_DATABASE_URL no apunta a una b
     assert.equal((await api('DELETE', `/pedidos/${id}`)).status, 204, 'una cotizacion sin abonos si se elimina');
   });
 
-  await t.test('permisos: el servidor aplica lo que el rol tiene', async () => {
+  await t.test('CP-BE-14 permisos: el servidor aplica lo que el rol tiene', async () => {
     const permiso = (nombre) => cat.permisos.find((p) => p.nombre === nombre).id_permiso;
     const privilegio = (modulo, accion) => cat.privilegios.find((p) => p.id_permiso === permiso(modulo) && p.nombre === accion).id_privilegio;
     const rol = await crear('roles', {
@@ -224,7 +224,7 @@ test('reglas de negocio', { skip: !local && 'TEST_DATABASE_URL no apunta a una b
     assert.equal((await pedir('token.falso.x', 'GET', '/datos')).status, 401);
   });
 
-  await t.test('inicio de sesion: bloqueo tras varios intentos fallidos', async () => {
+  await t.test('CP-BE-15 inicio de sesion: bloqueo tras varios intentos fallidos', async () => {
     const correo = `nadie${sufijo}@prueba.ni`;
     for (let i = 0; i < 8; i++) assert.equal((await pedir(null, 'POST', '/auth/login', { correo, contrasena: 'incorrecta' })).status, 401);
     assert.equal((await pedir(null, 'POST', '/auth/login', { correo, contrasena: 'incorrecta' })).status, 429);

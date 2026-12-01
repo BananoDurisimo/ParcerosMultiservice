@@ -11,7 +11,9 @@
     "preview": "vite preview",
     "deploy": "node scripts/deploy-pages.mjs",
     "prepare": "git config core.hooksPath Frontend/scripts/hooks || exit 0",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint .",
+    "test:cobertura": "vitest run --coverage"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -19,7 +21,13 @@
     "react-router-dom": "^6.26.2"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@vitejs/plugin-react": "^4.3.1",
+    "@vitest/coverage-v8": "^2.1.9",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.15.0",
     "vite": "^5.4.8",
     "vitest": "^2.1.9"
   },
@@ -27,5 +35,8 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/BananoDurisimo/ParcerosMultiservice.git"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

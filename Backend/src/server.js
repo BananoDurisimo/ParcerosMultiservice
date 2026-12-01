@@ -9,6 +9,22 @@ if ((env.jwtSecret || '').length < 32 || env.jwtSecret.startsWith('cambia-este-s
 }
 
 const server = app.listen(env.port, () => console.log(`API disponible en http://localhost:${env.port}/api`));
-const cerrar = async () => { server.close(); await pool.end(); };
-process.on('SIGINT', cerrar);
-process.on('SIGTERM', cerrar);
+
+/* Cierre ordenado: deja de aceptar conexiones, termina las peticiones en curso
+   y cierra el pool. Si algo se queda colgado, sale a los 10 segundos. */
+let cerrando = false;
+const cerrar = async (senal) => {
+  if (cerrando) return;
+  cerrando = true;
+  console.log(`${senal} recibido: cerrando el servidor…`);
+  setTimeout(() => process.exit(1), 10_000).unref();
+  server.close(async () => {
+    await pool.end().catch(() => {});
+    process.exit(0);
+  });
+};
+process.on('SIGINT', () => cerrar('SIGINT'));
+process.on('SIGTERM', () => cerrar('SIGTERM'));
+
+/* Un error no previsto queda registrado (fiabilidad · tolerancia a fallos). */
+process.on('unhandledRejection', (e) => console.error('Promesa rechazada sin manejar:', e));

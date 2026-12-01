@@ -8,7 +8,7 @@ const pedido = {
   productos: [{ nombre: 'Camiseta Dry Fit M', cantidad: 20 }],
 };
 
-test('correo de estado: muestra el pedido, el saldo y los productos', () => {
+test('CP-BE-07 correo de estado: muestra el pedido, el saldo y los productos', () => {
   const html = correoEstadoPedido(pedido);
   assert.match(html, /PED-0007/);
   assert.match(html, /Pedido completado - falta pago/);
@@ -17,13 +17,13 @@ test('correo de estado: muestra el pedido, el saldo y los productos', () => {
   assert.match(html, /28\/10\/2026/);
 });
 
-test('correo de estado: escapa el HTML de los datos del cliente', () => {
+test('CP-BE-08 correo de estado: escapa el HTML de los datos del cliente', () => {
   const html = correoEstadoPedido(pedido);
   assert.ok(!html.includes('<Los Halcones>'));
   assert.match(html, /Club &lt;Los Halcones&gt;/);
 });
 
-test('correo de estado: un estado desconocido no rompe la plantilla', () => {
+test('CP-BE-09 correo de estado: un estado desconocido no rompe la plantilla', () => {
   const html = correoEstadoPedido({ ...pedido, orden: 99, estado: 'Otro' });
   assert.match(html, /Su pedido cambió a «Otro»/);
 });

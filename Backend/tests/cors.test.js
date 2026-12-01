@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 process.env.FRONTEND_URL = 'https://bananodurisimo.github.io';
 const { default: app } = await import('../src/app.js');
 
-test('CORS: permite la pagina publicada y localhost, rechaza otros origenes', async () => {
+test('CP-BE-02 CORS: permite la pagina publicada y localhost, rechaza otros origenes', async () => {
   const server = app.listen();
   await new Promise((r) => server.once('listening', r));
   const url = `http://127.0.0.1:${server.address().port}/api/health`;
